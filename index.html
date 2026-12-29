@@ -15,17 +15,25 @@ img{width:104px;height:104px;border-radius:28px;display:block;margin:0 auto 18px
 h1{font-size:26px;letter-spacing:.08em;margin:0 0 4px}
 p{margin:0;color:#A9B8CB;font-size:15px;line-height:1.45}
 a{display:block;margin:22px 0 16px;padding:16px;border-radius:16px;background:#3985FF;color:#fff;font-size:17px;font-weight:700;text-decoration:none}
+button{display:block;width:100%;margin:0 0 16px;padding:15px;border-radius:16px;border:1.5px solid #5A9CFF;background:transparent;color:#EDF2F8;font:inherit;font-size:16px;font-weight:700}
+[hidden]{display:none!important}
 </style></head><body>
 <main>
 <img src="icon-192.png" alt="">
 <h1>SARA</h1>
 <p>Nghiệm thu</p>
 <a id="go" href="https://claude.ai/artifact/6Tv7ZKF6U4V4mhxjvbynQC">Mở app</a>
+<button id="inst" type="button" hidden>Cài SARA ra màn hình chính</button>
 <p id="hint">Lần đầu: bấm dấu ba chấm của Chrome, chọn "Thêm vào màn hình chính", rồi chọn "Cài đặt" (không chọn "Tạo lối tắt"). Từ lần sau bấm biểu tượng SARA là vào thẳng app.</p>
 </main>
 <script>
 // opened from the home-screen icon: go straight to the app
 const fromHome = new URLSearchParams(location.search).has('go') || matchMedia('(display-mode: standalone)').matches;
 if (fromHome) { document.getElementById('hint').textContent = 'Đang mở app…'; location.replace(document.getElementById('go').href); }
+// when Chrome is ready to install this page as an app, offer it with one button
+let ask = null; const inst = document.getElementById('inst');
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; inst.hidden = false; });
+inst.onclick = async () => { if (!ask) return; ask.prompt(); try { await ask.userChoice; } catch (e) {} ask = null; inst.hidden = true; };
+addEventListener('appinstalled', () => { inst.hidden = true; document.getElementById('hint').textContent = 'Đã cài xong. Anh ra màn hình chính bấm biểu tượng SARA.'; });
 </script>
 </body></html>
