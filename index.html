@@ -16,6 +16,7 @@ h1{font-size:26px;letter-spacing:.08em;margin:0 0 4px}
 p{margin:0;color:#A9B8CB;font-size:15px;line-height:1.45}
 a{display:block;margin:22px 0 16px;padding:16px;border-radius:16px;background:#3985FF;color:#fff;font-size:17px;font-weight:700;text-decoration:none}
 button{display:block;width:100%;margin:0 0 16px;padding:15px;border-radius:16px;border:1.5px solid #5A9CFF;background:transparent;color:#EDF2F8;font:inherit;font-size:16px;font-weight:700}
+body.back a{padding:22px 16px;font-size:20px;box-shadow:0 0 0 4px rgba(57,133,255,.28)}
 [hidden]{display:none!important}
 </style></head><body>
 <main>
@@ -27,9 +28,26 @@ button{display:block;width:100%;margin:0 0 16px;padding:15px;border-radius:16px;
 <p id="hint">Lần đầu: bấm dấu ba chấm của Chrome, chọn "Thêm vào màn hình chính", rồi chọn "Cài đặt" (không chọn "Tạo lối tắt"). Từ lần sau bấm biểu tượng SARA là vào thẳng app.</p>
 </main>
 <script>
-// opened from the home-screen icon: go straight to the app
-const fromHome = new URLSearchParams(location.search).has('go') || matchMedia('(display-mode: standalone)').matches;
-if (fromHome) { document.getElementById('hint').textContent = 'Đang mở app…'; location.replace(document.getElementById('go').href); }
+// opened from the home-screen icon: go straight to the app, and open it again whenever this page comes back in front
+const go = document.getElementById('go'), hint = document.getElementById('hint');
+const installed = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || matchMedia('(display-mode: fullscreen)').matches;
+const fromHome = installed || new URLSearchParams(location.search).has('go');
+let lastOpen = 0, autos = [], away = false;
+function back(){ document.body.classList.add('back'); go.textContent = 'Mở lại app'; hint.textContent = 'App đang ở phía sau. Anh chạm "Mở lại app" để vào tiếp.'; }
+function openApp(auto){
+  const now = Date.now();
+  if (auto){   // never a tight loop: at most three openings by itself within a minute, then the button waits for a touch
+    if (now - lastOpen < 2500) return; autos = autos.filter(t => now - t < 60000); if (autos.length >= 3){ back(); return; } autos.push(now);
+  }
+  lastOpen = now; hint.textContent = 'Đang mở app…';
+  setTimeout(() => { if (!document.hidden) back(); }, 6000);   // still here after six seconds: say so instead of standing still
+  if (installed) location.href = go.href; else location.replace(go.href);
+}
+function returned(){ if (!fromHome) return; if (installed) openApp(true); else back(); }
+if (fromHome) openApp(false);
+addEventListener('pageshow', e => { if (e.persisted) returned(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) away = true; else if (away){ away = false; returned(); } });
+go.addEventListener('click', () => { lastOpen = Date.now(); hint.textContent = 'Đang mở app…'; });
 // when Chrome is ready to install this page as an app, offer it with one button
 let ask = null; const inst = document.getElementById('inst');
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; inst.hidden = false; });
